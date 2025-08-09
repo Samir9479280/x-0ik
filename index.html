@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Крестики-нолики Pro — для iPhone и ПК</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600&display=swap');
+
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0; padding: 20px;
+    font-family: 'Montserrat', sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1 {
+    margin-bottom: 15px;
+    font-weight: 700;
+    font-size: 2.2rem;
+    text-shadow: 0 0 8px rgba(255,255,255,0.6);
+  }
+  #scoreboard {
+    display: flex;
+    gap: 25px;
+    margin-bottom: 20px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    user-select: none;
+  }
+  #scoreboard div {
+    background: rgba(255, 255, 255, 0.15);
+    padding: 10px 22px;
+    border-radius: 25px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    min-width: 95px;
+    text-align: center;
+    transition: background-color 0.3s ease;
+  }
+  #scoreboard div span {
+    font-weight: 800;
+    color: #f8f8f8;
+  }
+
+  #levelSelect {
+    margin-bottom: 20px;
+    padding: 10px 15px;
+    border-radius: 25px;
+    border: none;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    box-shadow: inset 0 0 10px rgba(255,255,255,0.2);
+    transition: background-color 0.3s ease;
+  }
+  #levelSelect:hover {
+    background: rgba(255,255,255,0.3);
+  }
+
+  #status {
+    font-size: 1.3rem;
+    margin-bottom: 15px;
+    font-weight: 700;
+    text-align: center;
+    min-height: 32px;
+    text-shadow: 0 0 6px rgba(0,0,0,0.3);
+  }
+
+  #game {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    grid-template-rows: repeat(3, 100px);
+    gap: 15px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.15);
+    padding: 15px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    user-select: none;
+    touch-action: manipulation;
+  }
+  @media (max-width: 480px) {
+    #game {
+      grid-template-columns: repeat(3, 80px);
+      grid-template-rows: repeat(3, 80px);
+      gap: 12px;
+      padding: 12px;
+    }
+  }
+
+  .cell {
+    background: rgba(255,255,255,0.25);
+    border-radius: 15px;
+    border: 3px solid transparent;
+    font-size: 3.5rem;
+    font-weight: 900;
+    color: #f0f0f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.25);
+    transition: 
+      background-color 0.3s ease,
+      color 0.3s ease,
+      border-color 0.3s ease,
+      transform 0.15s ease;
+    position: relative;
+  }
+  .cell:hover:not(.disabled) {
+    background-color: rgba(255,255,255,0.45);
+    color: #222;
+    transform: scale(1.1);
+  }
+  .cell.disabled {
+    cursor: default;
+    color: #bbb;
+  }
+
+  .cell.winning {
+    background-color: #55ff88 !important;
+    color: #006622 !important;
+    border-color: #00cc44 !important;
+    box-shadow: 0 0 20px 6px #00cc44;
+    animation: pulse 1.2s infinite alternate;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 10px 3px #00cc44; }
+    100% { box-shadow: 0 0 25px 8px #00ff66; }
+  }
+
+  #hintToggle {
+    margin: 15px 0 20px 0;
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: #fff;
+    user-select: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #hintToggle input {
+    width: 22px;
+    height: 22px;
+    cursor: pointer;
+  }
+
+  .hint {
+    position: absolute;
+    width: 30%;
+    height: 30%;
+    background-color: rgba(255, 255, 255, 0.45);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: pulseHint 1.2s infinite alternate;
+    z-index: 5;
+  }
+  @keyframes pulseHint {
+    0% { opacity: 0.3; }
+    100% { opacity: 0.7; }
+  }
+
+  button#restartBtn {
+    margin-top: 10px;
+    padding: 14px 30px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 30px;
+    background: #34eb7c;
+    color: #034d15;
+    box-shadow: 0 6px 15px rgba(52,235,124,0.7);
+    cursor: pointer;
+    transition: background-color 0.3s, box-shadow 0.3s;
+  }
+  button#restartBtn:hover {
+    background: #28c163;
+    box-shadow: 0 8px 20px rgba(40,193,99,0.85);
+  }
+</style>
+</head>
+<body>
+
+<h1>Крестики-нолики Pro</h1>
+
+<div id="scoreboard">
+  <div>Вы (X): <span id="playerScore">0</span></div>
+  <div>ИИ (O): <span id="aiScore">0</span></div>
+  <div>Ничьи: <span id="drawScore">0</span></div>
+</div>
+
+<label for="levelSelect" style="font-weight:700; margin-bottom:8px; color:#fff;">Уровень сложности ИИ:</label>
+<select id="levelSelect">
+  <option value="easy">Лёгкий</option>
+  <option value="medium" selected>Средний</option>
+  <option value="hard">Сложный</option>
+</select>
+
+<div id="hintToggle">
+  <input type="checkbox" id="showHint" checked />
+  <label for="showHint">Показывать подсказку лучшего хода</label>
+</div>
+
+<div id="status">Ходит: X (Вы)</div>
+
+<div id="game">
+  <div class="cell" data-index="0" tabindex="0"></div>
+  <div class="cell" data-index="1" tabindex="0"></div>
+  <div class="cell" data-index="2" tabindex="0"></div>
+  <div class="cell" data-index="3" tabindex="0"></div>
+  <div class="cell" data-index="4" tabindex="0"></div>
+  <div class="cell" data-index="5" tabindex="0"></div>
+  <div class="cell" data-index="6" tabindex="0"></div>
+  <div class="cell" data-index="7" tabindex="0"></div>
+  <div class="cell" data-index="8" tabindex="0"></div>
+</div>
+
+<button id="restartBtn">Новая игра</button>
+
+<script>
+  const cells = document.querySelectorAll('.cell');
+  const status = document.getElementById('status');
+  const restartBtn = document.getElementById('restartBtn');
+  const levelSelect = document.getElementById('levelSelect');
+  const showHintCheckbox = document.getElementById('showHint');
+
+  const playerScoreSpan = document.getElementById('playerScore');
+  const aiScoreSpan = document.getElementById('aiScore');
+  const drawScoreSpan = document.getElementById('drawScore');
+
+  let board = Array(9).fill(null);
+  let currentPlayer = 'X';
+  let gameActive = true;
+
+  let scores = {
+    player: 0,
+    ai: 0,
+    draws: 0
+  };
+
+  const winningCombos = [
+    [0,1,2], [3,4,5], [6,7,8],
+    [0,3,6], [1,4,7], [2,5,8],
+    [0,4,8], [2,4,6]
+  ];
+
+  // ====== Основные функции ======
+
+  function handleCellClick(e) {
+    const idx = +e.target.dataset.index;
+    if (!gameActive || board[idx] !== null || currentPlayer !== 'X') return;
+
+    makeMove(idx, currentPlayer);
+    clearHint();
+    if (gameActive) {
+      currentPlayer = 'O';
+      status.textContent = `Ходит: ${currentPlayer} (ИИ)`;
+      setTimeout(() => {
+        aiMove();
+        clearHint();
+      }, 600);
+    }
+  }
+
+  function makeMove(idx, player) {
+    board[idx] = player;
+    const cell = cells[idx];
+    cell.textContent = player;
+    cell.classList.add('disabled');
+    cell.style.transform = 'scale(1.3)';
+    setTimeout(() => {
+      cell.style.transform = 'scale(1)';
+    }, 200);
+
+    if (checkWin(player)) {
+      gameActive = false;
+      highlightWinningCells(player);
+      if (player === 'X') {
+        status.textContent = "Вы выиграли! 🎉";
+        scores.player++;
+      } else {
+        status.textContent = "ИИ победил!";
+        scores.ai++;
+      }
+      updateScores();
+      clearHint();
+      return;
+    }
+
+    if (board.every(cell => cell !== null)) {
+      gameActive = false;
+      status.textContent = "Ничья!";
+      scores.draws++;
+      updateScores();
+      clearHint();
+      return;
+    }
+  }
+
+  function checkWin(player) {
+    return winningCombos.some(combo => {
+      const [a,b,c] = combo;
+      return board[a] === player &&
+             board[b] === player &&
+             board[c] === player;
+    });
+  }
+
+  function highlightWinningCells(player) {
+    winningCombos.forEach(combo => {
+      const [a,b,c] = combo;
+      if (board[a] === player &&
+          board[b] === player &&
+          board[c] === player) {
+        cells[a].classList.add('winning');
+        cells[b].classList.add('winning');
+        cells[c].classList.add('winning');
+      }
+    });
+  }
+
+  function updateScores() {
+    playerScoreSpan.textContent = scores.player;
+    aiScoreSpan.textContent = scores.ai;
+    drawScoreSpan.textContent = scores.draws;
+  }
+
+  // ====== ИИ ======
+
+  function aiMove() {
+    if (!gameActive) return;
+
+    const level = levelSelect.value;
+
+    let move = null;
+    if (level === 'easy') {
+      move = randomMove();
+    } else if (level === 'medium') {
+      move = findWinningMove('O') || findWinningMove('X') || randomMove();
+    } else if (level === 'hard') {
+      move = minimaxMove();
+    }
+
+    if (move !== null) {
+      makeMove(move, 'O');
+      if (gameActive) {
+        currentPlayer = 'X';
+        status.textContent = `Ходит: ${currentPlayer} (Вы)`;
+        if(showHintCheckbox.checked) showHint();
+      }
+    }
+  }
+
+  function findWinningMove(player) {
+    for (let combo of winningCombos) {
+      const [a,b,c] = combo;
+      const values = [board[a], board[b], board[c]];
+      const countPlayer = values.filter(v => v === player).length;
+      const countEmpty = values.filter(v => v === null).length;
+      if (countPlayer === 2 && countEmpty === 1) {
+        for (let i of combo) {
+          if (board[i] === null) return i;
+        }
+      }
+    }
+    return null;
+  }
+
+  function randomMove() {
+    const emptyCells = board
+      .map((v,i) => v === null ? i : null)
+      .filter(i => i !== null);
+    if (emptyCells.length === 0) return null;
+    return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+  }
+
+  function minimaxMove() {
+    let bestScore = -Infinity;
+    let move = null;
+    for (let i = 0; i < board.length; i++) {
+      if (board[i] === null) {
+        board[i] = 'O';
+        let score = minimax(board, false);
+        board[i] = null;
+        if (score > bestScore) {
+          bestScore = score;
+          move = i;
+        }
+      }
+    }
+    return move;
+  }
+
+  function minimax(boardState, isMaximizing) {
+    if (checkWinFor(boardState, 'O')) return 10;
+    if (checkWinFor(boardState, 'X')) return -10;
+    if (boardState.every(cell => cell !== null)) return 0;
+
+    if (isMaximizing) {
+      let bestScore = -Infinity;
+      for (let i = 0; i < boardState.length; i++) {
+        if (boardState[i] === null) {
+          boardState[i] = 'O';
+          let score = minimax(boardState, false);
+          boardState[i] = null;
+          bestScore = Math.max(score, bestScore);
+        }
+      }
+      return bestScore;
+    } else {
+      let bestScore = Infinity;
+      for (let i = 0; i < boardState.length; i++) {
+        if (boardState[i] === null) {
+          boardState[i] = 'X';
+          let score = minimax(boardState, true);
+          boardState[i] = null;
+          bestScore = Math.min(score, bestScore);
+        }
+      }
+      return bestScore;
+    }
+  }
+
+  function checkWinFor(boardState, player) {
+    return winningCombos.some(combo => {
+      const [a,b,c] = combo;
+      return boardState[a] === player &&
+             boardState[b] === player &&
+             boardState[c] === player;
+    });
+  }
+
+  // ====== Подсказка лучшего хода ======
+
+  let hintElem = null;
+
+  function showHint() {
+    if (!gameActive) return;
+    clearHint();
+    let hintIndex = null;
+    const level = levelSelect.value;
+
+    if (level === 'easy') {
+      hintIndex = randomMove();
+    } else if (level === 'medium') {
+      hintIndex = findWinningMove('X') || findWinningMove('O') || randomMove();
+    } else if (level === 'hard') {
+      hintIndex = minimaxMove();
+    }
+
+    if (hintIndex !== null) {
+      const cell = cells[hintIndex];
+      hintElem = document.createElement('div');
+      hintElem.classList.add('hint');
+      cell.appendChild(hintElem);
+    }
+  }
+
+  function clearHint() {
+    if (hintElem) {
+      hintElem.remove();
+      hintElem = null;
+    }
+  }
+
+  // ====== Перезапуск ======
+
+  function restartGame() {
+    board.fill(null);
+    currentPlayer = 'X';
+    gameActive = true;
+    status.textContent = `Ходит: ${currentPlayer} (Вы)`;
+    cells.forEach(cell => {
+      cell.textContent = '';
+      cell.classList.remove('disabled', 'winning');
+      cell.style.transform = 'scale(1)';
+      clearHint();
+    });
+    if(showHintCheckbox.checked) showHint();
+  }
+
+  // ====== События ======
+
+  cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+  restartBtn.addEventListener('click', restartGame);
+  showHintCheckbox.addEventListener('change', () => {
+    if (showHintCheckbox.checked && gameActive && currentPlayer === 'X') {
+      showHint();
+    } else {
+      clearHint();
+    }
+  });
+  levelSelect.addEventListener('change', () => {
+    restartGame();
+  });
+
+  // Запуск подсказки на старте
+  if(showHintCheckbox.checked) showHint();
+  updateScores();
+
+  function updateScores() {
+    playerScoreSpan.textContent = scores.player;
+    aiScoreSpan.textContent = scores.ai;
+    drawScoreSpan.textContent = scores.draws;
+  }
+</script>
+
+</body>
+</html>
